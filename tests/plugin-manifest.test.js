@@ -224,12 +224,15 @@ test('claude plugin.json uses short plugin slug', () => {
   assert.strictEqual(claudePlugin.name, 'ecc');
 });
 
-test('claude plugin.json does NOT have agents field (unsupported by Claude Code validator)', () => {
-  assert.ok(!('agents' in claudePlugin), 'agents field must NOT be declared — Claude Code plugin validator rejects it');
+test('claude plugin.json agents, if declared, lists .md files (the directory form is rejected by the validator)', () => {
+  if (!('agents' in claudePlugin)) return;
+  assert.ok(Array.isArray(claudePlugin.agents) && claudePlugin.agents.every(f => /^\.\/agents\/.+\.md$/.test(f)),
+    'agents must be an array of ./agents/*.md files');
 });
 
-test('claude plugin.json skills is an array', () => {
-  assert.ok(Array.isArray(claudePlugin.skills), 'Expected skills to be an array');
+test('claude skills are an array in plugin.json or in the lean marketplace entry', () => {
+  const entry = JSON.parse(fs.readFileSync(path.join(repoRoot, '.claude-plugin', 'marketplace.json'), 'utf8')).plugins[0];
+  assert.ok(Array.isArray(claudePlugin.skills) || Array.isArray(entry.skills), 'Expected skills to be an array');
 });
 
 test('claude plugin.json commands is an array', () => {
