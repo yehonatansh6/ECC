@@ -48,7 +48,7 @@ Folder tools are withheld while this thread has a Remote Control session open. I
 
 ## Quota
 
-The user has about 2 weeks of both subscriptions left (from 2026-12-19). Codex's own config defaults to `max` effort, which cost ~25k tokens for a one-line reply. Use `low` for quick checks, `high` for decisions and reviews, and `xhigh`/`max` only for the hardest problems. Ask both models in one job, and put all context in the prompt so neither has to re-explore. Check remaining quota with `agy usage` and the `rate_limits` events of `codex exec --json`.
+The user has about 2 weeks of both subscriptions left (from 2026-12-19). Codex's own config defaults to `max` effort, which cost ~25k tokens for a one-line reply. Jobs that omit `effort` run at `low`. Use `low` for quick checks, `high` for decisions and reviews, and `xhigh`/`max` only for the hardest problems. Ask both models in one job, and put all context in the prompt so neither has to re-explore. Check remaining quota with `agy usage` and the `rate_limits` events of `codex exec --json`.
 
 ## Privacy
 
