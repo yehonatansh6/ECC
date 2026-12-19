@@ -21,7 +21,7 @@ const { spawn } = require('child_process');
 
 const AGENTS = ['astra', 'neon'];
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
-const DEFAULT_EFFORT = 'high';
+const DEFAULT_EFFORT = 'low'; // subscription quota is scarce; ask for more per job
 const DEFAULT_TIMEOUT_MIN = 20;
 const MAX_TIMEOUT_MIN = 60;
 const MAX_PROMPT_ARG = 20000; // Windows caps a command line at 32767 chars
@@ -77,7 +77,9 @@ function run(cmd, args, { cwd, input, timeoutMs }) {
     const child = spawn(cmd, args, { cwd, windowsHide: true });
     let stdout = '';
     let stderr = '';
-    const timer = setTimeout(() => child.kill(), timeoutMs);
+    // child.kill() on Windows leaves the CLI's own child processes running
+    const kill = () => (process.platform === 'win32' ? spawn('taskkill', ['/pid', String(child.pid), '/T', '/F']) : child.kill());
+    const timer = setTimeout(kill, timeoutMs);
     child.stdout.on('data', d => {
       stdout += d;
     });
@@ -106,7 +108,8 @@ async function askAgent(agent, job, workDir) {
     const answer = fs.existsSync(outFile) ? fs.readFileSync(outFile, 'utf8') : '';
     fs.rmSync(outFile, { force: true });
     const tokens = (r.stderr.match(/tokens used\s+([\d,]+)/) || [])[1];
-    return { agent, ok: r.code === 0 && !!answer, exit_code: r.code, seconds: r.seconds, tokens, answer, stderr_tail: r.stderr.slice(-2000) };
+    const model = (r.stderr.match(/^model:\s*(\S+)/m) || [])[1];
+    return { agent, model, ok: r.code === 0 && !!answer, exit_code: r.code, seconds: r.seconds, tokens, answer, stderr_tail: r.stderr.slice(-2000) };
   }
   let promptArg = prompt;
   if (prompt.length > MAX_PROMPT_ARG) {
@@ -114,7 +117,8 @@ async function askAgent(agent, job, workDir) {
     fs.writeFileSync(file, prompt);
     promptArg = `${job.write ? '' : READ_ONLY_NOTE}Your full task is in the file ${file}. Read it and do it.`;
   }
-  const r = await run('agy', agyArgs(job, promptArg), { cwd: job.cwd, timeoutMs });
+  const args = agyArgs(job, promptArg);
+  const r = await run('agy', args, { cwd: job.cwd, timeoutMs });
   let parsed = {};
   try {
     parsed = JSON.parse(r.stdout.trim().split('\n').pop());
@@ -123,6 +127,7 @@ async function askAgent(agent, job, workDir) {
   }
   return {
     agent,
+    model: args[args.indexOf('--model') + 1],
     ok: r.code === 0 && parsed.status === 'SUCCESS',
     exit_code: r.code,
     seconds: r.seconds,
@@ -144,7 +149,7 @@ function toMarkdown(id, result) {
     .map(
       r =>
         `# ${r.agent === 'astra' ? 'Astra (GPT-6 Astra)' : 'Neon (Gemini 4 Neon)'}: ${id}\n\n` +
-        `ok: ${r.ok} | ${r.seconds}s | tokens: ${r.tokens || '?'}\n\n${r.answer || '(no answer)\n\n' + r.stderr_tail}\n`
+        `model: ${r.model || '?'} | ok: ${r.ok} | ${r.seconds}s | tokens: ${r.tokens || '?'}\n\n${r.answer || '(no answer)\n\n' + r.stderr_tail}\n`
     )
     .join('\n---\n\n');
 }
@@ -167,6 +172,20 @@ async function watch(dir) {
     return;
   }
   fs.writeFileSync(lock, String(process.pid));
+  // Jobs cut off by a crash or reboot: rerun read-only ones, report write ones (a rerun could repeat edits).
+  for (const name of fs.readdirSync(sub('running'))) {
+    const file = path.join(sub('running'), name);
+    let job = {};
+    try { job = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* treated as read-only */ }
+    if (job.write === true) {
+      const id = name.replace(/\.json$/, '');
+      fs.writeFileSync(path.join(sub('outbox'), `${id}.md`), 'error: interrupted (watcher restarted); not rerun because it was a write job\n');
+      fs.writeFileSync(path.join(sub('outbox'), `${id}.json`), JSON.stringify({ id, status: 'error', error: 'interrupted', results: [] }, null, 2));
+      fs.renameSync(file, path.join(sub('done'), name));
+    } else {
+      fs.renameSync(file, path.join(sub('inbox'), name));
+    }
+  }
   const busy = new Set();
   const beat = () => fs.writeFileSync(sub('status.json'), JSON.stringify({ pid: process.pid, updated: new Date().toISOString(), running: [...busy] }));
   for (;;) {
@@ -186,7 +205,9 @@ async function watch(dir) {
       (async () => {
         let out;
         try {
-          out = { id, status: 'done', ...(await runJob(JSON.parse(fs.readFileSync(running, 'utf8')), sub('work'))) };
+          const job = JSON.parse(fs.readFileSync(running, 'utf8'));
+          job.cwd = job.cwd || path.resolve(dir, '..', '..'); // mailbox lives in <workspace>\_claude\council
+          out = { id, status: 'done', ...(await runJob(job, sub('work'))) };
         } catch (err) {
           out = { id, status: 'error', error: err.message, results: [] };
         }

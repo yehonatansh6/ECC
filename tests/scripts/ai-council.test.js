@@ -35,7 +35,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-council-test-'));
   await test('validateJob applies defaults and expands both', () => {
     const { job, agents } = validateJob({ agent: 'both', prompt: 'hi', cwd: tmp });
     assert.deepStrictEqual(agents, ['astra', 'neon']);
-    assert.strictEqual(job.effort, 'high');
+    assert.strictEqual(job.effort, 'low');
     assert.strictEqual(job.write, false);
     assert.strictEqual(job.timeout_min, 20);
   });
@@ -80,7 +80,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-council-test-'));
       // Stub codex: read stdin, write the -o file, print token count to stderr.
       fs.writeFileSync(
         path.join(bin, 'codex'),
-        '#!/bin/sh\nout=""; prev=""\nfor a in "$@"; do [ "$prev" = "-o" ] && out="$a"; prev="$a"; done\ncat > /dev/null\necho "ASTRA_ANSWER" > "$out"\necho "tokens used" >&2; echo "1,234" >&2\n',
+        '#!/bin/sh\nout=""; prev=""\nfor a in "$@"; do [ "$prev" = "-o" ] && out="$a"; prev="$a"; done\ncat > /dev/null\necho "ASTRA_ANSWER" > "$out"\necho "model: gpt-test-astra" >&2; echo "tokens used" >&2; echo "1,234" >&2\n',
         { mode: 0o755 }
       );
       fs.writeFileSync(path.join(bin, 'agy'), '#!/bin/sh\necho \'{"status":"SUCCESS","response":"NEON_ANSWER","usage":{"total_tokens":99}}\'\n', { mode: 0o755 });
@@ -92,6 +92,8 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-council-test-'));
         assert.strictEqual(astra.ok, true);
         assert.strictEqual(astra.answer.trim(), 'ASTRA_ANSWER');
         assert.strictEqual(astra.tokens, '1,234');
+        assert.strictEqual(astra.model, 'gpt-test-astra');
+        assert.strictEqual(neon.model, 'gemini-4-neon-low');
         assert.strictEqual(neon.ok, true);
         assert.strictEqual(neon.answer, 'NEON_ANSWER');
         assert.strictEqual(neon.tokens, 99);
