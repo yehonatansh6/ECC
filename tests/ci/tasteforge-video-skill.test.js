@@ -386,8 +386,11 @@ test("is discoverable in the source tree and in a simulated packed artifact", ()
   assert.ok(!ignoresSkill, ".npmignore must not exclude the skill");
 
   const claudePlugin = readJson(".claude-plugin/plugin.json");
+  // The lean install lists kept skills in the marketplace entry instead of scanning skills/.
+  const leanEntry = readJson(".claude-plugin/marketplace.json").plugins[0];
   assert.ok(
-    (claudePlugin.skills || []).includes("./skills/"),
+    (claudePlugin.skills || []).includes("./skills/") ||
+      (leanEntry.skills || []).every((skill) => skill.startsWith("./skills/")),
     "claude plugin skills must route to the root skills/ directory"
   );
 
