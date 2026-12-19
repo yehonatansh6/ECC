@@ -16,6 +16,7 @@ The default set stays well under ten. In practice the 2026 field default across 
 | Server | Why it passes |
 |---|---|
 | `chrome-devtools` | Google's official DevTools MCP. Interactive CDP sessions — live debugging, performance traces, console and network inspection on a stateful browser. This is the textbook case where MCP beats a CLI: the value is the held-open session, not a one-shot command. Keyless. |
+| `reel-lens` | Lets Claude watch a video from a local file or a TikTok, YouTube, Reels or X link: still frames come back as image content plus a local faster-whisper transcript, cached for follow-up questions. Three small tools, keyless, runs locally via `uvx` (pinned). Needs the video sites and `huggingface.co` reachable. |
 
 ## The six it replaced (June 2026 audit)
 
