@@ -31,7 +31,7 @@ Decision rule: when Astra and Neon agree with Claude, act. When they disagree on
 
 ## How It Works
 
-Mailbox on the PC: `C:\Users\totke\Desktop\Content Creation HQ\_claude\council\` (the project's pre-approved folder).
+Mailbox on the PC: `C:\Users\totke\Desktop\Claudia\_claude\council\` (the project's pre-approved folder).
 
 1. Write the job JSON in the container, e.g. `/mnt/project-files/ai-council/jobs/<id>.json`:
 
@@ -65,5 +65,5 @@ Decision:
 Review of a project folder on the PC:
 
 ```json
-{"agent": "astra", "effort": "high", "cwd": "C:\\Users\\totke\\Desktop\\Content Creation HQ\\phone-shelf\\shelf-app", "prompt": "Review the uncommitted changes (git diff) for bugs and security issues. List findings by severity with file:line."}
+{"agent": "astra", "effort": "high", "cwd": "C:\\Users\\totke\\Desktop\\Claudia\\phone-shelf\\shelf-app", "prompt": "Review the uncommitted changes (git diff) for bugs and security issues. List findings by severity with file:line."}
 ```

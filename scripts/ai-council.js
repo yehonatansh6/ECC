@@ -44,9 +44,20 @@ function validateJob(raw) {
 }
 
 function codexArgs(job, outFile) {
-  const args = ['exec', '--skip-git-repo-check',
-    '-c', `model_reasoning_effort="${job.effort}"`, '-c', 'approval_policy="never"',
-    '-s', job.write ? 'workspace-write' : 'read-only', '-C', job.cwd, '-o', outFile];
+  const args = [
+    'exec',
+    '--skip-git-repo-check',
+    '-c',
+    `model_reasoning_effort="${job.effort}"`,
+    '-c',
+    'approval_policy="never"',
+    '-s',
+    job.write ? 'workspace-write' : 'read-only',
+    '-C',
+    job.cwd,
+    '-o',
+    outFile
+  ];
   if (job.model) args.push('-m', job.model);
   args.push('-'); // prompt on stdin: no quoting or length limits
   return args;
@@ -67,9 +78,16 @@ function run(cmd, args, { cwd, input, timeoutMs }) {
     let stdout = '';
     let stderr = '';
     const timer = setTimeout(() => child.kill(), timeoutMs);
-    child.stdout.on('data', d => { stdout += d; });
-    child.stderr.on('data', d => { stderr += d; });
-    child.on('error', err => { clearTimeout(timer); resolve({ code: -1, stdout, stderr: `${stderr}${err.message}`, seconds: 0 }); });
+    child.stdout.on('data', d => {
+      stdout += d;
+    });
+    child.stderr.on('data', d => {
+      stderr += d;
+    });
+    child.on('error', err => {
+      clearTimeout(timer);
+      resolve({ code: -1, stdout, stderr: `${stderr}${err.message}`, seconds: 0 });
+    });
     child.on('close', code => {
       clearTimeout(timer);
       resolve({ code, stdout, stderr, seconds: Math.round((Date.now() - started) / 1000) });
@@ -98,9 +116,20 @@ async function askAgent(agent, job, workDir) {
   }
   const r = await run('agy', agyArgs(job, promptArg), { cwd: job.cwd, timeoutMs });
   let parsed = {};
-  try { parsed = JSON.parse(r.stdout.trim().split('\n').pop()); } catch { /* answer stays empty */ }
-  return { agent, ok: r.code === 0 && parsed.status === 'SUCCESS', exit_code: r.code, seconds: r.seconds,
-    tokens: parsed.usage && parsed.usage.total_tokens, answer: parsed.response || parsed.error || '', stderr_tail: r.stderr.slice(-2000) };
+  try {
+    parsed = JSON.parse(r.stdout.trim().split('\n').pop());
+  } catch {
+    /* answer stays empty */
+  }
+  return {
+    agent,
+    ok: r.code === 0 && parsed.status === 'SUCCESS',
+    exit_code: r.code,
+    seconds: r.seconds,
+    tokens: parsed.usage && parsed.usage.total_tokens,
+    answer: parsed.response || parsed.error || '',
+    stderr_tail: r.stderr.slice(-2000)
+  };
 }
 
 async function runJob(raw, workDir) {
@@ -111,20 +140,32 @@ async function runJob(raw, workDir) {
 }
 
 function toMarkdown(id, result) {
-  return result.results.map(r =>
-    `# ${r.agent === 'astra' ? 'Astra (GPT-6 Astra)' : 'Neon (Gemini 4 Neon)'}: ${id}\n\n` +
-    `ok: ${r.ok} | ${r.seconds}s | tokens: ${r.tokens || '?'}\n\n${r.answer || '(no answer)\n\n' + r.stderr_tail}\n`).join('\n---\n\n');
+  return result.results
+    .map(
+      r =>
+        `# ${r.agent === 'astra' ? 'Astra (GPT-6 Astra)' : 'Neon (Gemini 4 Neon)'}: ${id}\n\n` +
+        `ok: ${r.ok} | ${r.seconds}s | tokens: ${r.tokens || '?'}\n\n${r.answer || '(no answer)\n\n' + r.stderr_tail}\n`
+    )
+    .join('\n---\n\n');
 }
 
 function alive(pid) {
-  try { process.kill(pid, 0); return true; } catch { return false; }
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function watch(dir) {
   const sub = n => path.join(dir, n);
   ['inbox', 'running', 'outbox', 'done', 'work'].forEach(n => fs.mkdirSync(sub(n), { recursive: true }));
   const lock = sub('watcher.pid');
-  if (fs.existsSync(lock) && alive(Number(fs.readFileSync(lock, 'utf8')))) { console.error('[ai-council] already running'); return; }
+  if (fs.existsSync(lock) && alive(Number(fs.readFileSync(lock, 'utf8')))) {
+    console.error('[ai-council] already running');
+    return;
+  }
   fs.writeFileSync(lock, String(process.pid));
   const busy = new Set();
   const beat = () => fs.writeFileSync(sub('status.json'), JSON.stringify({ pid: process.pid, updated: new Date().toISOString(), running: [...busy] }));
@@ -136,16 +177,27 @@ async function watch(dir) {
       const age = Date.now() - fs.statSync(path.join(sub('inbox'), name)).mtimeMs;
       if (age < 2000) continue; // a remote copy may still be writing it
       const running = path.join(sub('running'), name);
-      try { fs.renameSync(path.join(sub('inbox'), name), running); } catch { continue; } // still being written
+      try {
+        fs.renameSync(path.join(sub('inbox'), name), running);
+      } catch {
+        continue;
+      } // still being written
       busy.add(id);
       (async () => {
         let out;
-        try { out = { id, status: 'done', ...(await runJob(JSON.parse(fs.readFileSync(running, 'utf8')), sub('work'))) }; }
-        catch (err) { out = { id, status: 'error', error: err.message, results: [] }; }
+        try {
+          out = { id, status: 'done', ...(await runJob(JSON.parse(fs.readFileSync(running, 'utf8')), sub('work'))) };
+        } catch (err) {
+          out = { id, status: 'error', error: err.message, results: [] };
+        }
         out.finished = new Date().toISOString();
         fs.writeFileSync(path.join(sub('outbox'), `${id}.md`), out.status === 'done' ? toMarkdown(id, out) : `error: ${out.error}\n`);
         fs.writeFileSync(path.join(sub('outbox'), `${id}.json`), JSON.stringify(out, null, 2)); // written last: its presence means finished
-        try { fs.renameSync(running, path.join(sub('done'), name)); } catch { /* keep going */ }
+        try {
+          fs.renameSync(running, path.join(sub('done'), name));
+        } catch {
+          /* keep going */
+        }
         busy.delete(id);
       })();
     }
@@ -176,6 +228,10 @@ async function main(argv) {
   process.exitCode = 2;
 }
 
-if (require.main === module) main(process.argv.slice(2)).catch(err => { console.error(`[ai-council] ${err.message}`); process.exit(1); });
+if (require.main === module)
+  main(process.argv.slice(2)).catch(err => {
+    console.error(`[ai-council] ${err.message}`);
+    process.exit(1);
+  });
 
 module.exports = { validateJob, codexArgs, agyArgs, toMarkdown, runJob };

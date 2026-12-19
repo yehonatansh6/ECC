@@ -78,7 +78,11 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-council-test-'));
       const bin = path.join(tmp, 'bin');
       fs.mkdirSync(bin);
       // Stub codex: read stdin, write the -o file, print token count to stderr.
-      fs.writeFileSync(path.join(bin, 'codex'), '#!/bin/sh\nout=""; prev=""\nfor a in "$@"; do [ "$prev" = "-o" ] && out="$a"; prev="$a"; done\ncat > /dev/null\necho "ASTRA_ANSWER" > "$out"\necho "tokens used" >&2; echo "1,234" >&2\n', { mode: 0o755 });
+      fs.writeFileSync(
+        path.join(bin, 'codex'),
+        '#!/bin/sh\nout=""; prev=""\nfor a in "$@"; do [ "$prev" = "-o" ] && out="$a"; prev="$a"; done\ncat > /dev/null\necho "ASTRA_ANSWER" > "$out"\necho "tokens used" >&2; echo "1,234" >&2\n',
+        { mode: 0o755 }
+      );
       fs.writeFileSync(path.join(bin, 'agy'), '#!/bin/sh\necho \'{"status":"SUCCESS","response":"NEON_ANSWER","usage":{"total_tokens":99}}\'\n', { mode: 0o755 });
       const oldPath = process.env.PATH;
       process.env.PATH = `${bin}${path.delimiter}${oldPath}`;
