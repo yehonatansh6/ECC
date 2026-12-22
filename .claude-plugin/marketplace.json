@@ -75,6 +75,7 @@
         "./skills/hookify-rules",
         "./skills/safety-guard",
         "./skills/prompt-optimizer",
+        "./skills/find-skills",
         "./skills/skill-scout",
         "./skills/skill-stocktake",
         "./skills/config-gc",
