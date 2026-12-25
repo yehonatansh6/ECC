@@ -13,6 +13,13 @@
         "--python=3.13",
         "reel-lens-mcp@0.5.1"
       ]
+    },
+    "obscura": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/scripts/obscura-mcp.js",
+        "--slim"
+      ]
     }
   }
 }
