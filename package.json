@@ -170,6 +170,7 @@
     "scripts/loop-status.js",
     "scripts/plan-canvas.js",
     "scripts/ui-canvas.js",
+    "scripts/obscura-mcp.js",
     "scripts/orchestration-status.js",
     "scripts/orchestrate-codex-worker.sh",
     "scripts/orchestrate-worktrees.js",

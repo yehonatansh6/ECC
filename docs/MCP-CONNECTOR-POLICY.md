@@ -17,6 +17,7 @@ The default set stays well under ten. In practice the 2026 field default across 
 |---|---|
 | `chrome-devtools` | Google's official DevTools MCP. Interactive CDP sessions — live debugging, performance traces, console and network inspection on a stateful browser. This is the textbook case where MCP beats a CLI: the value is the held-open session, not a one-shot command. Keyless. |
 | `reel-lens` | Lets Claude watch a video from a local file or a TikTok, YouTube, Reels or X link: still frames come back as image content plus a local faster-whisper transcript, cached for follow-up questions. Three small tools, keyless, runs locally via `uvx` (pinned). Needs the video sites and `huggingface.co` reachable. |
+| `obscura` | Light headless browser (Rust, no Chrome) for reading and clicking through pages in a held-open session, best for many pages. Added at the fork owner's request; it overlaps `chrome-devtools`, which stays the choice for debugging and for pages Obscura fails to load. Keyless, runs locally through `scripts/obscura-mcp.js` (version and SHA-256 pinned, `--slim` tool list, stealth off). Linux x64 and Windows x64 only. |
 
 ## The six it replaced (June 2026 audit)
 

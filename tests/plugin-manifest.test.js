@@ -538,7 +538,7 @@ test('.mcp.json has mcpServers object', () => {
 test('.mcp.json default set follows the connector policy', () => {
   const servers = Object.keys(mcpConfig.mcpServers);
   assert.ok(servers.includes('chrome-devtools'), 'Expected chrome-devtools as the default browser connector');
-  assert.ok(servers.length <= 2, `Default connector set must stay minimal per docs/MCP-CONNECTOR-POLICY.md (found ${servers.length})`);
+  assert.ok(servers.length <= 3, `Default connector set must stay minimal per docs/MCP-CONNECTOR-POLICY.md (found ${servers.length})`);
 });
 
 test('.mcp.json does not reintroduce retired default connectors', () => {
